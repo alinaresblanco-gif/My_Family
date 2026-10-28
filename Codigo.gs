@@ -256,9 +256,10 @@ function ensureSchema_() {
   var requiredColumns = {
     eventos: ['endDate', 'reminderEnabled', 'reminderMinutesBefore', 'repeatFrequency', 'calendarEventId', 'calendarId', 'calendarSyncStatus', 'calendarSyncError'],
     miembros: ['email', 'calendarEnabled'],
-    dispositivos_push: ['fcmToken'],
+    dispositivos_push: ['familyId', 'platform', 'browser', 'fcmToken', 'permission', 'active', 'lastSeenAt', 'createdAt', 'updatedAt'],
     notificaciones: ['type', 'title', 'message', 'entityType', 'entityId', 'scheduledAt', 'sentAt', 'expiresAt', 'createdAt', 'updatedAt'],
-    notificaciones_lecturas: ['notificationId', 'recipientId', 'read', 'readAt', 'createdAt', 'updatedAt']
+    notificaciones_lecturas: ['notificationId', 'recipientId', 'read', 'readAt', 'createdAt', 'updatedAt'],
+    envios_push: ['pushDeliveryId', 'notificationId', 'deviceId', 'status', 'attempts', 'lastError', 'queuedAt', 'sentAt', 'updatedAt']
   };
   Object.keys(requiredColumns).forEach(function(table) {
     var sheet = sheet_(table);
@@ -328,9 +329,19 @@ function sendFcm_(token, notification) {
 
 function sendNotification_(notification) {
   var result = { notificationId: notification.notificationId, devices: 0, sent: 0, failed: 0 };
-  if (!claimNotification_(notification)) { result.skipped = true; return result; }
+  var current = rows_('notificaciones').filter(function(item) {
+    return String(item.notificationId) === String(notification.notificationId);
+  })[0];
+  if (current && current.sentAt) { result.skipped = true; return result; }
   var readRows = rows_('notificaciones_lecturas');
   var notificationRows = rows_('notificaciones', notification.familyId);
+  var deliveryRows = rows_('envios_push').filter(function(delivery) {
+    return String(delivery.notificationId) === String(notification.notificationId);
+  });
+  var sentDeviceIds = {};
+  deliveryRows.forEach(function(delivery) {
+    if (delivery.status === 'sent') sentDeviceIds[String(delivery.deviceId)] = true;
+  });
   var notificationsById = {};
   notificationRows.forEach(function(item) { notificationsById[String(item.notificationId)] = item; });
   var notificationGroup = eventReminderReadGroup_(notification);
@@ -341,7 +352,8 @@ function sendNotification_(notification) {
       var readNotification = notificationsById[String(read.notificationId)];
       return notificationGroup && readNotification && eventReminderReadGroup_(readNotification) === notificationGroup;
     });
-    return (device.active === true || String(device.active).toUpperCase() === 'TRUE') && device.fcmToken && !alreadyRead;
+    return (device.active === true || String(device.active).toUpperCase() === 'TRUE') &&
+      device.fcmToken && !alreadyRead && !sentDeviceIds[String(device.deviceId)];
   });
   result.devices = devices.length;
   devices.forEach(function(device) {
@@ -365,19 +377,15 @@ function sendNotification_(notification) {
     }
     upsert_('envios_push', delivery);
   });
+  if (result.sent > 0) {
+    upsert_('notificaciones', {
+      notificationId: notification.notificationId,
+      familyId: notification.familyId,
+      sentAt: now_(),
+      updatedAt: now_()
+    });
+  }
   return result;
-}
-
-// Marca el aviso como enviado ANTES de enviarlo y verifica que se guardó, para no repetirlo cada minuto.
-function claimNotification_(notification) {
-  var id = String(notification.notificationId);
-  var current = rows_('notificaciones').filter(function(item) { return String(item.notificationId) === id; })[0];
-  if (current && current.sentAt) return false;
-  upsert_('notificaciones', { notificationId: id, familyId: notification.familyId, sentAt: now_(), updatedAt: now_() });
-  SpreadsheetApp.flush();
-  var verified = rows_('notificaciones').filter(function(item) { return String(item.notificationId) === id; })[0];
-  if (!verified || !verified.sentAt) { console.error('No se pudo registrar sentAt para ' + id + '; se omite el envio.'); return false; }
-  return true;
 }
 
 function eventReminderReadGroup_(notification) {

@@ -51,8 +51,9 @@ No existen avisos programados por vencimiento de documentos.
    - no están caducados.
    Se caducan sin enviar los avisos con más de 1 hora de retraso y los de eventos que ya no existen o no están pendientes.
 4. `sendNotification_()`:
-   - `claimNotification_()` guarda `sentAt` **antes** de enviar y verifica que se escribió; si no puede, no envía. Esto evita repeticiones cada minuto.
-   - Selecciona dispositivos activos con `fcmToken`, excluyendo los que ya leyeron el aviso (o cualquier aviso de la misma cita y fecha).
+   - Solo marca `sentAt` después de que FCM confirme al menos una entrega.
+   - Mantiene pendientes los avisos que no pudieron entregarse y reintenta los fallidos en la siguiente pasada; los dispositivos con token inválido se desactivan.
+   - No repite un aviso en dispositivos que ya recibieron una entrega correcta, y excluye los que ya leyeron el aviso (o cualquier aviso de la misma cita y fecha).
    - Envía por FCM v1 y registra cada intento en `envios_push`.
    - Marca el dispositivo como inactivo si FCM indica token no válido.
 5. FCM: prioridad alta y `TTL` de 24 horas.
