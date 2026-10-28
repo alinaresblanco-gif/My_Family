@@ -31,7 +31,7 @@ Ejecuta una vez `migrateSchema()` desde el editor de Apps Script. Esto añade `f
 
 1. Publica la PWA en HTTPS. FCM no funciona desde páginas HTTP, excepto `localhost`.
 2. En Apps Script abre **Implementar > Gestionar implementaciones > Editar > Nueva versión > Implementar**.
-3. La URL activa es `https://script.google.com/macros/s/AKfycbx2UOKyvfp3KRUiJkKjfIgUSfLFLqx32waXkfIwiMsvWavcyoO9AKrDaMWlGb-HxF0-/exec`. Si Google genera otra, actualiza `SHEETS_API_URL` en `app.js`.
+3. La URL activa es `https://script.google.com/macros/s/AKfycbyvgyGYir_FBXJd5Hd_7C-PZIy7nLO8vbqtWrSm8_OeqRe864ReS2lVSQSgu7fH5fNJ/exec`. Si Google genera otra, actualiza `SHEETS_API_URL` en `app.js`.
 4. Abre la PWA instalada y pulsa **Notificaciones > Activar avisos**.
 5. Comprueba que aparece una fila activa con `fcmToken` en `dispositivos_push`.
 
