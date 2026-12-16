@@ -2,11 +2,13 @@ importScripts('./firebase-config.js');
 importScripts('https://www.gstatic.com/firebasejs/10.13.2/firebase-app-compat.js');
 importScripts('https://www.gstatic.com/firebasejs/10.13.2/firebase-messaging-compat.js');
 
-const CACHE_NAME = 'my-family-v2026.10.6.15';
+const CACHE_NAME = 'my-family-v2026.10.6.17';
 const APP_FILES = [
   './',
   './index.html',
+  './ordenador.html',
   './styles.css',
+  './desktop.css',
   './app.js',
   './firebase-config.js',
   './manifest.json',
