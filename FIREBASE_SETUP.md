@@ -48,6 +48,6 @@ También se puede hacer un POST a `/exec` con `action: "pushTest"`, `familyId`, 
 
 ## 5. Envíos programados
 
-Ejecuta una vez `installNotificationTrigger()` desde el editor de Apps Script. Esta función elimina activadores duplicados de notificaciones y crea uno que ejecuta `processScheduledNotifications` cada minuto. La función envía filas de `notificaciones` cuyo `scheduledAt` ya haya llegado y cuyo `sentAt` esté vacío.
+Ejecuta una vez `installNotificationTrigger()` desde el editor de Apps Script y acepta los permisos solicitados. Esta función prepara el esquema, elimina activadores duplicados, crea uno que ejecuta `processScheduledNotifications` cada minuto y procesa de inmediato los avisos vencidos. Debe quedar un activador de `processScheduledNotifications`; así los envíos no dependen de que alguien abra o actualice la app.
 
-La misma función genera automáticamente los recordatorios de eventos activos según `eventDate`, `eventTime`, `reminderMinutesBefore` y `repeatFrequency`, y evita duplicarlos mediante un identificador formado por evento y fecha de repetición.
+Al guardar un evento, el backend crea de inmediato el recordatorio programado si el aviso está activado en ese evento. El activador envía las filas de `notificaciones` cuyo `scheduledAt` ya haya llegado y cuyo `sentAt` esté vacío. Los recordatorios respetan `eventDate`, `eventTime`, `reminderMinutesBefore` y `repeatFrequency`, y se evitan duplicados mediante un identificador formado por evento y fecha de repetición.

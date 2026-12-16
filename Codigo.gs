@@ -81,7 +81,10 @@ function handle_(action, input) {
       }
     }
     var saved = upsert_(table, data);
-    if (action === 'eventUpsert') syncCalendarEvent_(saved); // Los recordatorios los genera el activador cada minuto
+    if (action === 'eventUpsert') {
+      syncEventReminder_(saved, new Date());
+      syncCalendarEvent_(saved);
+    }
     if (action === 'recipeUpsert' && !wasExisting) sendEntityPush_(saved, 'recipe');
     if (action === 'documentCreate') sendEntityPush_(saved, 'document');
     return json_({ ok: true, data: saved, error: null });
@@ -758,10 +761,12 @@ function sendDueNotifications_() {
 }
 
 function installNotificationTrigger() {
+  ensureSchema_();
   ScriptApp.getProjectTriggers().filter(function(trigger) {
     return trigger.getHandlerFunction() === 'processScheduledNotifications';
   }).forEach(function(trigger) { ScriptApp.deleteTrigger(trigger); });
   ScriptApp.newTrigger('processScheduledNotifications').timeBased().everyMinutes(1).create();
+  processScheduledNotifications();
   return 'Activador de notificaciones instalado cada minuto';
 }
 

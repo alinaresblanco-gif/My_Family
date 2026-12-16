@@ -40,6 +40,7 @@ No existen avisos programados por vencimiento de documentos.
 ## 4. Programación y envío (backend)
 
 1. `installNotificationTrigger()` instala un activador **cada minuto** para `processScheduledNotifications`. Debe ejecutarse una vez en el editor de Apps Script.
+   Al guardar un evento, el backend crea o actualiza inmediatamente su recordatorio programado; el activador lo envía cuando llega la hora aunque la app esté cerrada. La instalación inicializa el esquema y procesa también los avisos que ya estén vencidos.
 2. `processScheduledNotifications()`:
    - toma un bloqueo (`LockService`) para evitar ejecuciones simultáneas;
    - `ensureSchema_()` crea las columnas que falten;
@@ -125,8 +126,10 @@ En `firebase-config.js`: configuración Firebase y `vapidKey`. Más detalle en `
 **No llegan avisos con la app cerrada (p. ej. Samsung Galaxy A14)**
 1. Activar avisos desde el Centro de avisos y aceptar el permiso.
 2. Permitir notificaciones para el navegador y para el sitio.
-3. Chrome: *Batería* en **Sin restricciones**; añadirlo a *Aplicaciones que nunca se suspenden*.
-4. Desactivar temporalmente el ahorro de energía y probar con el móvil bloqueado.
+3. En Apps Script, ejecutar `installNotificationTrigger()` una vez y aceptar los permisos solicitados. Confirmar con `diagnoseNotifications()` que aparece `processScheduledNotifications` en `triggers`.
+4. En `diagnoseNotifications()`, comprobar que el dispositivo está activo y revisar `lastError` de los envíos; ejecutar `sendTestPush()` para comprobar FCM.
+5. Chrome: *Batería* en **Sin restricciones**; añadirlo a *Aplicaciones que nunca se suspenden*.
+6. Desactivar temporalmente el ahorro de energía y probar con el móvil bloqueado.
 
 **Se repiten avisos**
 1. Publicar la versión actual de `Codigo.gs` como nueva versión de la implementación.
