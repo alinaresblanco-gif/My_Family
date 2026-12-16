@@ -1,5 +1,5 @@
 const FALLBACK_APP_VERSION = '2026.10.06.5';
-const SHEETS_API_URL = 'https://script.google.com/macros/s/AKfycbyvgyGYir_FBXJd5Hd_7C-PZIy7nLO8vbqtWrSm8_OeqRe864ReS2lVSQSgu7fH5fNJ/exec';
+const SHEETS_API_URL = 'https://script.google.com/macros/s/AKfycbyT6wzSe8hzFWr6Q7KmrfT6LMUcn7oofKqHRKNAXgcAf-JCT0976uMikWPU4PZlzX-a/exec';
 const FAMILY_ID = 'family-my-family';
 const PUSH_DEVICE_ID_KEY = 'my-family-push-device-id';
 let currentAppVersion = null;
