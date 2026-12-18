@@ -31,7 +31,7 @@ Ejecuta una vez `migrateSchema()` desde el editor de Apps Script. Esto añade `f
 
 1. Publica la PWA en HTTPS. FCM no funciona desde páginas HTTP, excepto `localhost`.
 2. En Apps Script abre **Implementar > Gestionar implementaciones > Editar > Nueva versión > Implementar**.
-3. La URL activa es `https://script.google.com/macros/s/AKfycbyT6wzSe8hzFWr6Q7KmrfT6LMUcn7oofKqHRKNAXgcAf-JCT0976uMikWPU4PZlzX-a/exec`. Si Google genera otra, actualiza `SHEETS_API_URL` en `app.js`.
+3. La URL activa es `https://script.google.com/macros/s/AKfycbxb1CT_LCVOp63CQRMCORsXXsI7tBKDfjmk3iiN9AAX6-kRtp5MekXlaKgiG1qBNoRX/exec`. Si Google genera otra, actualiza `SHEETS_API_URL` en `app.js`.
 4. Para compartir la interfaz optimizada para ordenador, usa `https://alinaresblanco-gif.github.io/My_Family/ordenador.html` después de publicar los cambios del repositorio.
 5. Abre la PWA instalada y pulsa **Notificaciones > Activar avisos**.
 6. Comprueba que aparece una fila activa con `fcmToken` en `dispositivos_push`.
