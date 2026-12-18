@@ -1,4 +1,4 @@
-const FALLBACK_APP_VERSION = '2026.10.06.5';
+const FALLBACK_APP_VERSION = '2026.10.6.20';
 const SHEETS_API_URL = 'https://script.google.com/macros/s/AKfycbyT6wzSe8hzFWr6Q7KmrfT6LMUcn7oofKqHRKNAXgcAf-JCT0976uMikWPU4PZlzX-a/exec';
 const FAMILY_ID = 'family-my-family';
 const PUSH_DEVICE_ID_KEY = 'my-family-push-device-id';
@@ -788,9 +788,9 @@ async function enableDeviceNotifications() {
   status.textContent = 'Registrando este dispositivo...';
   try {
     const registration = await registerPushDevice(true);
-    await registration.showNotification('Avisos activados', { body: 'Este dispositivo ya puede recibir notificaciones de My Family.', icon: 'imagenes/logo-myfamily-trans-ok.png' });
-    document.querySelector('#notifications-setting-status').textContent = 'Avisos push activos en este dispositivo';
-    status.textContent = 'Dispositivo registrado correctamente.';
+    await registration.showNotification('Dispositivo registrado', { body: 'Comprueba la entrega con una notificación de prueba desde Apps Script.', icon: 'imagenes/logo-myfamily-trans-ok.png' });
+    document.querySelector('#notifications-setting-status').textContent = 'Dispositivo registrado para avisos push';
+    status.textContent = 'Dispositivo registrado. Comprueba el envío con una prueba desde Apps Script.';
   } catch (error) {
     document.querySelector('#notifications-setting-status').textContent = error.message;
     status.textContent = error.message;

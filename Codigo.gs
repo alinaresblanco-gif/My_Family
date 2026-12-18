@@ -380,7 +380,7 @@ function sendNotification_(notification) {
     }
     upsert_('envios_push', delivery);
   });
-  if (result.sent > 0) {
+  if (result.failed === 0 && (result.sent > 0 || Object.keys(sentDeviceIds).length > 0)) {
     upsert_('notificaciones', {
       notificationId: notification.notificationId,
       familyId: notification.familyId,
@@ -680,24 +680,34 @@ function syncEventReminder_(event, currentTime, context) {
     expirePendingEventReminders_(event, [], existingRows);
     return [];
   }
+  var zone = Session.getScriptTimeZone() || 'Europe/Madrid';
+  var offsets = eventReminderOffsets_(event);
+  var keepIds = [];
+  existingRows.forEach(function(notification) {
+    if (notification.entityType !== 'event' || String(notification.entityId) !== String(event.eventId) || notification.sentAt || notification.expiresAt) return;
+    var match = String(notification.notificationId).match(/^event-reminder-(.+)-(\d{4}-\d{2}-\d{2})-(\d+)$/);
+    if (!match || match[1] !== String(event.eventId) || offsets.indexOf(Number(match[3])) < 0) return;
+    var scheduledTime = new Date(notification.scheduledAt).getTime();
+    if (!isFinite(scheduledTime) || scheduledTime > currentTime.getTime() || scheduledTime < currentTime.getTime() - 60 * 60000) return;
+    var candidate = Utilities.parseDate(match[2] + ' 12:00', zone, 'yyyy-MM-dd HH:mm');
+    var time = parseEventTime_(event.eventTime) || { hour: 0, minute: 0 };
+    var eventAt = Utilities.parseDate(match[2] + ' ' + ('0' + time.hour).slice(-2) + ':' + ('0' + time.minute).slice(-2), zone, 'yyyy-MM-dd HH:mm');
+    if (eventOccursOn_(event, candidate, zone) && eventAt.getTime() - Number(match[3]) * 60000 === scheduledTime) keepIds.push(notification.notificationId);
+  });
   var occurrence = nextEventOccurrence_(event, currentTime);
   if (!occurrence) {
-    expirePendingEventReminders_(event, [], existingRows);
+    expirePendingEventReminders_(event, keepIds, existingRows);
     return [];
   }
-  var zone = Session.getScriptTimeZone() || 'Europe/Madrid';
   var results = [];
-  var keepIds = [];
-  eventReminderOffsets_(event).forEach(function(minutesBefore) {
+  offsets.forEach(function(minutesBefore) {
     var notificationId = 'event-reminder-' + event.eventId + '-' + occurrence.date + '-' + minutesBefore;
-    keepIds.push(notificationId);
     var existing = existingRows.filter(function(notification) { return String(notification.notificationId) === notificationId; })[0];
-    if (existing) { results.push(existing); return; }
     var scheduledAt = new Date(occurrence.eventAt.getTime() - minutesBefore * 60000);
-    // Evita avisos ya vencidos al crear un evento con poca antelación
-    if (scheduledAt.getTime() < currentTime.getTime() - 15 * 60000) return;
+    if (existing && existing.sentAt) { keepIds.push(notificationId); results.push(existing); return; }
+    if (scheduledAt.getTime() < currentTime.getTime() - 15 * 60000 && keepIds.indexOf(notificationId) < 0) return;
     var reminderText = eventReminderText_(event, occurrence, scheduledAt, members);
-    var created = upsert_('notificaciones', {
+    var reminderData = {
       notificationId: notificationId,
       familyId: event.familyId,
       memberId: event.memberId || '',
@@ -707,11 +717,22 @@ function syncEventReminder_(event, currentTime, context) {
       entityType: 'event',
       entityId: event.eventId,
       scheduledAt: Utilities.formatDate(scheduledAt, zone, "yyyy-MM-dd'T'HH:mm:ssXXX"),
-      sentAt: '',
       updatedAt: now_()
-    });
-    existingRows.push(created);
-    results.push(created);
+    };
+    keepIds.push(notificationId);
+    if (existing) {
+      if (new Date(existing.scheduledAt).getTime() !== scheduledAt.getTime() || existing.expiresAt ||
+          existing.title !== reminderData.title || existing.message !== reminderData.message || String(existing.memberId || '') !== String(reminderData.memberId)) {
+        reminderData.expiresAt = '';
+        Object.assign(existing, upsert_('notificaciones', reminderData));
+      }
+      results.push(existing);
+    } else {
+      reminderData.sentAt = '';
+      var created = upsert_('notificaciones', reminderData);
+      existingRows.push(created);
+      results.push(created);
+    }
   });
   expirePendingEventReminders_(event, keepIds, existingRows);
   return results;

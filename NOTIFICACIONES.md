@@ -52,12 +52,14 @@ No existen avisos programados por vencimiento de documentos.
    - no están caducados.
    Se caducan sin enviar los avisos con más de 1 hora de retraso y los de eventos que ya no existen o no están pendientes.
 4. `sendNotification_()`:
-   - Solo marca `sentAt` después de que FCM confirme al menos una entrega.
-   - Mantiene pendientes los avisos que no pudieron entregarse y reintenta los fallidos en la siguiente pasada; los dispositivos con token inválido se desactivan.
-   - No repite un aviso en dispositivos que ya recibieron una entrega correcta, y excluye los que ya leyeron el aviso (o cualquier aviso de la misma cita y fecha).
+   - Solo marca `sentAt` cuando FCM ha aceptado al menos un envío y no quedan fallos pendientes en esa pasada.
+   - Mantiene pendientes los avisos con errores y reintenta los dispositivos fallidos en la siguiente pasada; los dispositivos con token inválido se desactivan. Un aviso con más de una hora de retraso caduca.
+   - No repite un aviso en dispositivos cuyo envío ya aceptó FCM, y excluye los que ya leyeron el aviso (o cualquier aviso de la misma cita y fecha).
    - Envía por FCM v1 y registra cada intento en `envios_push`.
    - Marca el dispositivo como inactivo si FCM indica token no válido.
 5. FCM: prioridad alta y `TTL` de 24 horas.
+
+La respuesta correcta de FCM confirma que aceptó el mensaje, no que el móvil lo haya mostrado. El activador se ejecuta aproximadamente cada minuto; no garantiza puntualidad exacta.
 
 ## 5. Estado de lectura
 
@@ -73,7 +75,7 @@ No existen avisos programados por vencimiento de documentos.
 
 - Botón de campana con contador de avisos sin leer del día.
 - **Centro de avisos**: solo muestra los avisos de **hoy** que están **sin leer**. Pulsar uno lo marca como leído; hay botón *Marcar todas como leídas*.
-- Botón *Activar avisos*: pide permiso, registra el dispositivo en FCM (`pushSubscribe`) y muestra una notificación de confirmación.
+- Botón *Activar avisos*: pide permiso, registra el dispositivo en FCM (`pushSubscribe`) y muestra una confirmación local. Esta confirmación no comprueba el envío remoto.
 - Ajuste *Notificaciones*: si se desactiva, se cierra el centro y se da de baja el dispositivo (`pushUnsubscribe`).
 - Las notificaciones usan `tag = notificationId`, de modo que una copia reemplaza a la anterior en el móvil.
 - Estado local: `localStorage` (`my-family-notifications`, `my-family-push-device-id`).
@@ -124,12 +126,13 @@ En `firebase-config.js`: configuración Firebase y `vapidKey`. Más detalle en `
 ## 12. Resolución de problemas
 
 **No llegan avisos con la app cerrada (p. ej. Samsung Galaxy A14)**
-1. Activar avisos desde el Centro de avisos y aceptar el permiso.
-2. Permitir notificaciones para el navegador y para el sitio.
-3. En Apps Script, ejecutar `installNotificationTrigger()` una vez y aceptar los permisos solicitados. Confirmar con `diagnoseNotifications()` que aparece `processScheduledNotifications` en `triggers`.
-4. En `diagnoseNotifications()`, comprobar que el dispositivo está activo y revisar `lastError` de los envíos; ejecutar `sendTestPush()` para comprobar FCM.
-5. Chrome: *Batería* en **Sin restricciones**; añadirlo a *Aplicaciones que nunca se suspenden*.
-6. Desactivar temporalmente el ahorro de energía y probar con el móvil bloqueado.
+1. Publicar la PWA actual y copiar `Codigo.gs` en el proyecto de Apps Script conectado a la hoja. Guardar y publicar una nueva versión de la implementación web. Los cambios locales por sí solos no actualizan el servicio.
+2. En cada móvil, abrir la PWA actualizada, pulsar **Notificaciones > Activar avisos** y aceptar el permiso. Permitir las notificaciones del sitio y del navegador en el sistema. La confirmación que aparece es local y no demuestra que llegue un push remoto.
+3. En el editor del mismo proyecto de Apps Script, ejecutar `installNotificationTrigger()` y aceptar los permisos. En **Activadores**, confirmar que existe un `processScheduledNotifications`; revisar también **Ejecuciones** si falla.
+4. Cerrar la PWA, bloquear el móvil y ejecutar `sendTestPush()` desde Apps Script. En el registro de ejecución, `devices: 0` indica que no hay dispositivos activos elegibles; `failed` indica errores. Con `sent`, FCM aceptó el envío, pero aún hay que comprobar que el móvil lo muestra.
+5. Si falla, ejecutar `diagnoseNotifications()` en ese mismo proyecto y revisar los dispositivos activos y `lastError`. Comprobar las propiedades Firebase según `FIREBASE_SETUP.md`. No compartir tokens, claves privadas ni otros datos sensibles al pedir ayuda.
+6. Si la prueba remota llega, crear una cita futura con el aviso activado, sincronizarla y repetir la prueba con la app cerrada. Revisar `scheduledAt`, `sentAt`, `expiresAt` y las ejecuciones del activador si no llega.
+7. En Android, revisar restricciones de batería del navegador o PWA, ahorro de energía y notificaciones del sistema. En iPhone o iPad se necesita iOS/iPadOS 16.4 o posterior y abrir la PWA añadida a la pantalla de inicio. El sistema y la conexión pueden retrasar o impedir la entrega.
 
 **Se repiten avisos**
 1. Publicar la versión actual de `Codigo.gs` como nueva versión de la implementación.
