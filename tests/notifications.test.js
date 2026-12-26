@@ -149,3 +149,34 @@ test('the background message handler waits for the notification to be shown', ()
   vm.runInNewContext(fs.readFileSync('sw.js', 'utf8'), context);
   assert.equal(handler({ data: {} }), shown);
 });
+
+test('a failed token renewal preserves the existing push subscription', async () => {
+  const source = fs.readFileSync('app.js', 'utf8');
+  const context = vm.createContext({ self: { MY_FAMILY_FIREBASE: { vapidKey: 'public-key' } } });
+  vm.runInContext(source.slice(source.indexOf('async function getFcmToken_('), source.indexOf('async function registerPushDevice(')), context);
+  let unsubscribed = false;
+  let deleted = false;
+  const registration = { pushManager: { getSubscription: async () => ({ unsubscribe: async () => { unsubscribed = true; } }) } };
+  const messaging = {
+    getToken: async () => { throw new Error('red no disponible'); },
+    deleteToken: async () => { deleted = true; }
+  };
+  await assert.rejects(context.getFcmToken_(messaging, registration), /red no disponible/);
+  assert.equal(unsubscribed, false);
+  assert.equal(deleted, false);
+});
+
+test('automatic registration failures are shown in the notification center', () => {
+  const source = fs.readFileSync('app.js', 'utf8');
+  const status = {};
+  const errors = [];
+  const context = vm.createContext({
+    document: { querySelector: () => status },
+    console: { error: (...args) => errors.push(args) }
+  });
+  vm.runInContext(source.slice(source.indexOf('function reportPushRegistrationError('), source.indexOf('function renderEvents(')), context);
+  context.reportPushRegistrationError(new Error('red no disponible'));
+  assert.match(status.textContent, /red no disponible/);
+  assert.match(status.textContent, /Activar avisos/);
+  assert.equal(errors.length, 1);
+});

@@ -1,4 +1,4 @@
-const FALLBACK_APP_VERSION = '2026.10.6.24';
+const FALLBACK_APP_VERSION = '2026.10.6.26';
 const SHEETS_API_URL = 'https://script.google.com/macros/s/AKfycbxb1CT_LCVOp63CQRMCORsXXsI7tBKDfjmk3iiN9AAX6-kRtp5MekXlaKgiG1qBNoRX/exec';
 const FAMILY_ID = 'family-my-family';
 const PUSH_DEVICE_ID_KEY = 'my-family-push-device-id';
@@ -736,25 +736,12 @@ function devicePlatform() {
 }
 async function getFcmToken_(messaging, registration) {
   const options = { vapidKey: self.MY_FAMILY_FIREBASE.vapidKey, serviceWorkerRegistration: registration };
-  try {
-    return await messaging.getToken(options);
-  } catch (firstError) {
-    await registration.update().catch(() => null);
-    const staleSubscription = await registration.pushManager.getSubscription().catch(() => null);
-    if (staleSubscription) await staleSubscription.unsubscribe().catch(() => false);
-    await messaging.deleteToken().catch(() => false);
-    try {
-      return await messaging.getToken(options);
-    } catch (retryError) {
-      const code = retryError.code || firstError.code || retryError.name || firstError.name;
-      throw new Error(`${retryError.message || firstError.message}${code ? ` [${code}]` : ''}`);
-    }
-  }
+  return messaging.getToken(options);
 }
 async function registerPushDevice(requestPermission = false) {
   if (!('serviceWorker' in navigator) || !('Notification' in window)) throw new Error('Este navegador no admite notificaciones push.');
   if (/iPhone|iPad|iPod/i.test(navigator.userAgent) && !navigator.standalone && !matchMedia('(display-mode: standalone)').matches) throw new Error('En iPhone, añade My Family a la pantalla de inicio y ábrela desde su icono.');
-  if (!firebaseMessagingReady()) throw new Error('Falta completar firebase-config.js.');
+  if (!firebaseMessagingReady()) throw new Error('No se pudo cargar Firebase o falta completar firebase-config.js.');
   const permission = requestPermission ? await Notification.requestPermission() : Notification.permission;
   if (permission !== 'granted') throw new Error(permission === 'denied' ? 'El permiso de notificaciones está bloqueado en el navegador.' : 'Debes permitir las notificaciones.');
   if (!firebase.apps.length) firebase.initializeApp(self.MY_FAMILY_FIREBASE.config);
@@ -797,6 +784,10 @@ async function enableDeviceNotifications() {
   } finally {
     button.disabled = false;
   }
+}
+function reportPushRegistrationError(error) {
+  console.error('No se pudo renovar el registro de avisos:', error);
+  document.querySelector('#push-registration-status').textContent = `No se pudo renovar el registro de avisos: ${error.message}. Comprueba la conexión y pulsa Activar avisos para reintentar.`;
 }
 
 function renderEvents(filter = 'todos') {
@@ -1180,7 +1171,7 @@ document.querySelector('#current-date-label').textContent = formatCurrentDate();
 async function startApp() {
   await connectSheets();
   renderMemberFilters(); renderEvents(); renderNotifications(); renderRecipes(); renderDocuments(); renderMembers(); renderSettings(); buildCalendar(); checkPublishedVersion(); checkPinLock();
-  if (settings.notifications && 'Notification' in window && Notification.permission === 'granted' && firebaseMessagingReady()) registerPushDevice().catch(() => {});
+  if (settings.notifications && 'Notification' in window && Notification.permission === 'granted') registerPushDevice().catch(reportPushRegistrationError);
 }
 startApp();
 setInterval(checkPublishedVersion, 60000);

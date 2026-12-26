@@ -76,6 +76,7 @@ La respuesta correcta de FCM confirma que aceptó el mensaje, no que el móvil l
 - Botón de campana con contador de avisos sin leer del día.
 - **Centro de avisos**: solo muestra los avisos de **hoy** que están **sin leer**. Pulsar uno lo marca como leído; hay botón *Marcar todas como leídas*.
 - Botón *Activar avisos*: pide permiso, registra el dispositivo en FCM (`pushSubscribe`) y muestra una confirmación local. Esta confirmación no comprueba el envío remoto.
+- Si falla la renovación automática del registro, el Centro de avisos muestra el error. Un fallo temporal no elimina la suscripción existente; se puede reintentar con *Activar avisos*.
 - Ajuste *Notificaciones*: si se desactiva, se cierra el centro y se da de baja el dispositivo (`pushUnsubscribe`).
 - Las notificaciones usan `tag = notificationId`, de modo que una copia reemplaza a la anterior en el móvil.
 - Estado local: `localStorage` (`my-family-notifications`, `my-family-push-device-id`).
