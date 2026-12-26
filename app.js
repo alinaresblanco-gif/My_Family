@@ -1,4 +1,4 @@
-const FALLBACK_APP_VERSION = '2026.10.6.22';
+const FALLBACK_APP_VERSION = '2026.10.6.24';
 const SHEETS_API_URL = 'https://script.google.com/macros/s/AKfycbxb1CT_LCVOp63CQRMCORsXXsI7tBKDfjmk3iiN9AAX6-kRtp5MekXlaKgiG1qBNoRX/exec';
 const FAMILY_ID = 'family-my-family';
 const PUSH_DEVICE_ID_KEY = 'my-family-push-device-id';
@@ -847,12 +847,26 @@ function closeModal() { modal.classList.remove('open'); modal.setAttribute('aria
 function openDayEventsModal(selectedDateKey) {
   const date = new Date(`${selectedDateKey}T12:00:00`);
   const dayEvents = eventsForRange(selectedDateKey, selectedDateKey).sort((a, b) => String(a.time || '').localeCompare(String(b.time || '')));
+  const eventHour = event => {
+    const time = String(event.time || '').trim();
+    return /^(?:[01]?\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/.test(time) ? Number(time.split(':')[0]) : null;
+  };
+  const renderEvent = event => `<div class="day-event-item"><button class="day-event-button ${event.done ? 'done' : ''}" type="button" data-day-event-id="${event.id}"><strong>${event.name}</strong><small>${event.time || 'Sin hora'} · ${getMember(event.member).name} · ${event.place || 'Sin lugar indicado'}</small></button><button class="event-delete-button" type="button" data-day-event-delete-id="${event.id}" title="Eliminar evento" aria-label="Eliminar evento">🗑</button></div>`;
+  const untimedEvents = dayEvents.filter(event => eventHour(event) === null);
   document.querySelector('#day-events-title').textContent = new Intl.DateTimeFormat('es-ES', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(date);
-  dayEventsList.innerHTML = Array.from({ length: 24 }, (_, hour) => { const hourKey = `${String(hour).padStart(2, '0')}:`; const hourEvents = dayEvents.filter(event => String(event.time || '').startsWith(hourKey)); const eventMarkup = hourEvents.map(event => `<div class="day-event-item"><button class="day-event-button ${event.done ? 'done' : ''}" type="button" data-day-event-id="${event.id}"><strong>${event.name}</strong><small>${event.time || '--:--'} · ${getMember(event.member).name} · ${event.place || 'Sin lugar indicado'}</small></button><button class="event-delete-button" type="button" data-day-event-delete-id="${event.id}" title="Eliminar evento" aria-label="Eliminar evento">🗑</button></div>`).join(''); return `<div class="day-event-row"><span class="day-event-time">${String(hour).padStart(2, '0')}:00</span><div class="day-event-slot">${eventMarkup}</div></div>`; }).join('');
+  dayEventsList.innerHTML = (dayEvents.length ? '' : '<p class="day-events-empty">No hay eventos este día.</p>') +
+    (untimedEvents.length ? `<div class="day-event-row"><span class="day-event-time">Sin hora</span><div class="day-event-slot">${untimedEvents.map(renderEvent).join('')}</div></div>` : '') +
+    Array.from({ length: 24 }, (_, hour) => {
+      const eventMarkup = dayEvents.filter(event => eventHour(event) === hour).map(renderEvent).join('');
+      return `<div class="day-event-row"><span class="day-event-time">${String(hour).padStart(2, '0')}:00</span><div class="day-event-slot">${eventMarkup}</div></div>`;
+    }).join('');
   dayEventsList.querySelectorAll('[data-day-event-id]').forEach(button => button.addEventListener('click', () => { closeDayEventsModal(); openModal(button.dataset.dayEventId); }));
   dayEventsList.querySelectorAll('[data-day-event-delete-id]').forEach(button => button.addEventListener('click', () => deleteEvent(button.dataset.dayEventDeleteId, closeDayEventsModal)));
   dayEventsModal.classList.add('open');
   dayEventsModal.setAttribute('aria-hidden', 'false');
+  dayEventsList.scrollTop = 0;
+  const firstEvent = dayEventsList.querySelector('[data-day-event-id]');
+  if (firstEvent) dayEventsList.scrollTop = firstEvent.getBoundingClientRect().top - dayEventsList.getBoundingClientRect().top;
 }
 function closeDayEventsModal() { dayEventsModal.classList.remove('open'); dayEventsModal.setAttribute('aria-hidden', 'true'); }
 function openNextEventModal(event = getNextEvent()) {
